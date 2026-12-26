@@ -28,6 +28,18 @@ describe("UI.ScrollBar", function()
     assert.equal(16, bar.thumb:GetHeight())
   end)
 
+  it("shows the thumb again on the frame after the bar appears", function()
+    local shown = 0
+    bar.thumb.Show = function() shown = shown + 1 end
+    bar:Setup(100, 400, 0)
+    assert.equal(0, shown)
+    bar:GetScript("OnUpdate")(bar)
+    assert.equal(1, shown)
+    assert.is_nil(bar:GetScript("OnUpdate"))
+    bar:Setup(100, 400, 50)
+    assert.is_nil(bar:GetScript("OnUpdate"))
+  end)
+
   it("reports a drag", function()
     bar:Setup(100, 400, 0)
     bar:SetValue(120)

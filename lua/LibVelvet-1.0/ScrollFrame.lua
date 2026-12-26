@@ -5,6 +5,13 @@ if not lib.loading then return end
 local T = lib.T
 local GUTTER, BAR_W, MIN_THUMB, WHEEL = 14, 6, 24, 40
 
+-- Measured on 12.2: a thumb laid out inside OnScrollRangeChanged stays undrawn until it is shown again on a later frame.
+local function Redraw(bar)
+    bar:SetScript("OnUpdate", nil)
+    bar.thumb:Hide()
+    bar.thumb:Show()
+end
+
 local function Setup(bar, visible, total, offset)
     local range = math.max(total - visible, 0)
     local track = bar:GetHeight()
@@ -13,6 +20,7 @@ local function Setup(bar, visible, total, offset)
     bar:SetValue(offset)
     bar.updating = nil
     bar.thumb:SetHeight(math.min(track, math.max(MIN_THUMB, total > 0 and track * visible / total or track)))
+    if range > 0.5 and not bar:IsShown() then bar:SetScript("OnUpdate", Redraw) end
     bar:SetShown(range > 0.5)
 end
 
