@@ -118,6 +118,10 @@ describe("UI.Dropdown", function()
     assert.equal("Red", GameTooltip:GetText())
     row.scripts.OnLeave(row)
     assert.is_false(GameTooltip:IsShown())
+    drop:Select("g")
+    drop.label.truncated = true
+    drop.scripts.OnEnter(drop)
+    assert.equal("Gold", GameTooltip:GetText())
   end)
 
   it("closes a list opened by another copy of the library", function()
