@@ -36,6 +36,26 @@ end
 function Region:IsMouseOver() return stub.over[self] == true end
 function Region:GetLeft() return self.left end
 function Region:GetTop() return self.top end
+function Region:GetBottom() return self.bottom end
+function Region:SetToplevel(on) self.toplevel = on end
+function Region:Raise() self.raised = true end
+function Region:SetClampedToScreen(on) self.clamped = on end
+function Region:EnableMouseWheel(on) self.wheel = on end
+function Region:EnableKeyboard(on) assert(not stub.combat, "restricted in combat") self.keyboardOn = on end
+function Region:SetPropagateKeyboardInput(on) assert(not stub.combat, "restricted in combat") self.propagate = on end
+function Region:RegisterEvent(event) self.events = self.events or {} self.events[event] = true end
+function Region:UnregisterAllEvents() self.events = {} end
+function Region:IsTruncated() return self.truncated == true end
+function Region:SetOwner(owner) self.owner = owner end
+function Region:SetWordWrap(on) self.wordWrap = on end
+function Region:SetAtlas(atlas) self.atlas = atlas end
+function Region:GetVerticalScrollRange() return self.range or 0 end
+function Region:GetVerticalScroll() return self.scrollY or 0 end
+function Region:SetVerticalScroll(y)
+  self.scrollY = y
+  local fn = self.scripts.OnVerticalScroll
+  if fn then fn(self, y) end
+end
 function Region:GetEffectiveScale() return self.effScale or 1 end
 function Region:SetFrameStrata(s) self.strata = s end
 function Region:GetFrameStrata() return self.strata or "MEDIUM" end
@@ -151,7 +171,7 @@ end
 function CreateColor(r, g, b, a) return { r = r, g = g, b = b, a = a } end
 
 UIParent = region("Frame")
-UIParent.left, UIParent.top = 0, 1080
+UIParent.left, UIParent.top, UIParent.bottom = 0, 1080, 0
 stub.combat, stub.over = false, {}
 function InCombatLockdown() return stub.combat end
 GameTooltip = region("GameTooltip")
