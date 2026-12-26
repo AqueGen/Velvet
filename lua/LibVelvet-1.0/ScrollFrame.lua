@@ -5,29 +5,47 @@ if not lib.loading then return end
 local T = lib.T
 local GUTTER, BAR_W, MIN_THUMB, WHEEL = 14, 6, 24, 40
 
--- Measured on 12.2: a thumb laid out inside OnScrollRangeChanged stays undrawn until it is shown again on a later frame.
-local function Redraw(bar)
-    bar:SetScript("OnUpdate", nil)
-    bar.thumb:Hide()
-    bar.thumb:Show()
+local function Place(bar, offset)
+    bar.offset = math.max(0, math.min(bar.range, offset))
+    bar.thumbTop = bar.range > 0 and (bar:GetHeight() - bar.thumb:GetHeight()) * bar.offset / bar.range or 0
+    bar.thumb:SetPoint("TOP", 0, -bar.thumbTop)
 end
 
 local function Setup(bar, visible, total, offset)
-    local range = math.max(total - visible, 0)
     local track = bar:GetHeight()
-    bar.updating = true
-    bar:SetMinMaxValues(0, range)
-    bar:SetValue(offset)
-    bar.updating = nil
+    bar.range = math.max(total - visible, 0)
     bar.thumb:SetHeight(math.min(track, math.max(MIN_THUMB, total > 0 and track * visible / total or track)))
-    if range > 0.5 and not bar:IsShown() then bar:SetScript("OnUpdate", Redraw) end
-    bar:SetShown(range > 0.5)
+    Place(bar, offset)
+    bar:SetShown(bar.range > 0.5)
 end
 
+local function CursorFromTop(bar)
+    local _, y = GetCursorPosition()
+    return bar:GetTop() - y / bar:GetEffectiveScale()
+end
+
+local function Drag(bar)
+    local room, old = bar:GetHeight() - bar.thumb:GetHeight(), bar.offset
+    if room <= 0 then return end
+    Place(bar, (CursorFromTop(bar) - bar.grab) / room * bar.range)
+    if bar.offset ~= old then bar.onScroll(bar.offset) end
+end
+
+local function Grab(bar, button)
+    if button ~= "LeftButton" then return end
+    local height = bar.thumb:GetHeight()
+    local grab = CursorFromTop(bar) - bar.thumbTop
+    bar.grab = grab >= 0 and grab <= height and grab or height / 2
+    bar:SetScript("OnUpdate", Drag)
+    Drag(bar)
+end
+
+local function Release(bar) bar:SetScript("OnUpdate", nil) end
+
+-- Not a Slider: measured on 12.2, its thumb is not drawn on first show and at a UI scale other than 1 a long thumb drags backwards.
 function lib.ScrollBar(parent, onScroll)
-    local bar = CreateFrame("Slider", nil, parent)
+    local bar = CreateFrame("Frame", nil, parent)
     bar:SetWidth(GUTTER)
-    bar:SetOrientation("VERTICAL")
     bar:EnableMouse(true)
     bar.track = bar:CreateTexture(nil, "BACKGROUND")
     bar.track:SetPoint("TOP")
@@ -37,11 +55,11 @@ function lib.ScrollBar(parent, onScroll)
     bar.thumb = bar:CreateTexture(nil, "OVERLAY")
     bar.thumb:SetSize(BAR_W, MIN_THUMB)
     bar.thumb:SetColorTexture(unpack(T.scrollThumb))
-    bar:SetThumbTexture(bar.thumb)
-    bar:SetScript("OnValueChanged", function(self, value)
-        if not self.updating then onScroll(value) end
-    end)
-    bar.Setup = Setup
+    bar.range, bar.offset, bar.thumbTop = 0, 0, 0
+    bar.onScroll, bar.Setup = onScroll, Setup
+    bar:SetScript("OnMouseDown", Grab)
+    bar:SetScript("OnMouseUp", Release)
+    bar:SetScript("OnHide", Release)
     bar:Hide()
     return bar
 end

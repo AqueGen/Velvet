@@ -39,4 +39,15 @@ function helper.near(a, b)
   return true
 end
 
+function helper.drag(bar, from, to)
+  bar.top, bar.effScale = 1000, 0.64
+  local function cursor(y) _G.GetCursorPosition = function() return 0, (1000 - y) * 0.64 end end
+  cursor(from)
+  bar.scripts.OnMouseDown(bar, "LeftButton")
+  cursor(to)
+  bar.scripts.OnUpdate(bar)
+  bar.scripts.OnMouseUp(bar, "LeftButton")
+  assert(bar.scripts.OnUpdate == nil)
+end
+
 return helper
